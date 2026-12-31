@@ -1,0 +1,33 @@
+{
+  "name": "Slim's",
+  "screens": [
+    {
+      "id": "indoor1",
+      "name": "Indoor 1"
+    },
+    {
+      "id": "indoor2",
+      "name": "Indoor 2"
+    },
+    {
+      "id": "indoor3",
+      "name": "Indoor 3"
+    },
+    {
+      "id": "drive1",
+      "name": "Drive 1"
+    },
+    {
+      "id": "drive2",
+      "name": "Drive 2"
+    },
+    {
+      "id": "drive3",
+      "name": "Drive 3"
+    },
+    {
+      "id": "extras",
+      "name": "Extras"
+    }
+  ]
+}

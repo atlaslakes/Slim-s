@@ -4,38 +4,44 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: https://raw.githubusercontent.com; connect-src 'self' https://api.github.com; form-action 'none'; base-uri 'none'" />
-<title>Slim's screens</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: https://raw.githubusercontent.com; connect-src 'self' https://api.github.com https://*.github.io; form-action 'none'; base-uri 'none'" />
+<title>TV screens</title>
 <link rel="stylesheet" href="admin.css" />
 </head>
 <body>
 <header>
-  <h1>Slim's screens</h1>
-  <button id="signout" class="quiet" hidden>Sign out</button>
+  <h1>TV screens</h1>
+  <div id="account" hidden><select id="business" aria-label="Business"></select> <button id="signout" class="quiet">Sign out</button></div>
 </header>
 
 <main id="login" hidden>
   <h2>Sign in</h2>
-  <p>Paste the GitHub access key for this site.</p>
+  <p>Paste your business's token. It opens that business and its screens.</p>
   <form id="loginForm">
-    <label>Access key <input id="token" type="password" autocomplete="off" required /></label>
+    <label>Token <input id="token" type="password" autocomplete="off" required /></label>
     <label class="check"><input id="remember" type="checkbox" /> Remember on this device</label>
-    <button class="primary">Sign in</button>
+    <details id="repoBox"><summary>Token not opening the right business?</summary>
+      <label>Repository <input id="repo" placeholder="owner/name" autocapitalize="off" autocorrect="off" spellcheck="false" /></label></details>
+    <button id="signIn" class="primary">Sign in</button> <button id="back" type="button" class="quiet" hidden>Back</button>
   </form>
   <details>
-    <summary>How to create a key</summary>
+    <summary>Set up a new business or token</summary>
     <ol>
-      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub's new key page</a>.</li>
-      <li>Set the resource owner to <b>atlaslakes</b>.</li>
-      <li>Choose <b>Only select repositories</b>, then <b>Slim-s</b>.</li>
-      <li>Under repository permissions, set <b>Contents</b> to <b>Read and write</b>.</li>
-      <li>Generate the key, copy it and paste it above.</li>
+      <li>For a new business, <a href="https://github.com/new" target="_blank" rel="noopener">create a public repository</a> for it. Leave it empty.</li>
+      <li><label>Enter that repository <input id="newRepo" placeholder="owner/name" autocapitalize="off" autocorrect="off" spellcheck="false" /></label>
+        <a id="tokenLink" target="_blank" rel="noopener" hidden>Open GitHub's token page, filled in</a></li>
+      <li>There, choose <b>Only select repositories</b> and pick only that business's repository.</li>
+      <li>Check that <b>Contents</b> is <b>Read and write</b>, then generate the token and sign in with it above.</li>
     </ol>
   </details>
 </main>
 
 <main id="app" hidden>
   <nav id="tabs" aria-label="Screens"></nav>
+  <p id="privateNote" class="note" hidden>This repository is private. Photos and TV links need it to be public.</p>
+  <p id="pagesNote" class="note" hidden>TV links do not work yet. Add a screen first, then open <a id="pagesLink" target="_blank" rel="noopener">GitHub Pages settings</a>, choose <b>Deploy from a branch</b>, pick <b>main</b> and <b>/ (root)</b>, and save.</p>
+  <p id="empty" hidden>This business has no screens yet. Tap <b>+ Add screen</b> to make the first one.</p>
+  <div id="editor">
   <p class="link">TV link: <a id="publicLink" target="_blank" rel="noopener"></a> <button id="copy" class="quiet">Copy</button></p>
   <div class="cols">
     <section>
@@ -64,11 +70,13 @@
       <label>Turn picture
         <select id="rotate"><option value="0">No</option><option value="90">Quarter turn right</option><option value="270">Quarter turn left</option></select></label>
       <p class="hint">Turn the picture only if it appears sideways on the TV.</p>
+      <button id="deleteScreen" class="danger">Delete this screen</button>
     </section>
   </div>
   <footer><button id="discard" class="quiet">Discard</button><button id="save" class="primary">Save to TV</button></footer>
+  </div>
 </main>
-<dialog id="ask"><p id="askText"></p><button id="askNo" class="quiet">Cancel</button> <button id="askYes" class="primary"></button></dialog>
+<dialog id="ask"><p id="askText"></p><input id="askName" aria-label="Screen name" maxlength="40" hidden /><button id="askNo" class="quiet">Cancel</button> <button id="askYes" class="primary"></button></dialog>
 <p id="status" role="status"></p>
 <script src="admin.js"></script>
 </body>
