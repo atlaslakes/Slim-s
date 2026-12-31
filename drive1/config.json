@@ -1,11 +1,13 @@
 {
-  "photos": [],
+  "photos": [
+    "burgers.jpg"
+  ],
   "slideshow": false,
   "seconds": 30,
-  "orientation": "landscape",
+  "orientation": "portrait",
   "size": "1080p",
-  "width": 1920,
-  "height": 1080,
+  "width": 1080,
+  "height": 1920,
   "fit": "cover",
   "rotate": 0
 }

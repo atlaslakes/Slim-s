@@ -1,11 +1,14 @@
 {
-  "photos": [],
-  "slideshow": false,
-  "seconds": 30,
-  "orientation": "landscape",
+  "photos": [
+    "bowls.jpg",
+    "mac-and-cheese.jpg"
+  ],
+  "slideshow": true,
+  "seconds": 10,
+  "orientation": "portrait",
   "size": "1080p",
-  "width": 1920,
-  "height": 1080,
+  "width": 1080,
+  "height": 1920,
   "fit": "cover",
   "rotate": 0
 }
