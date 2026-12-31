@@ -1,8 +1,9 @@
 {
   "photos": [
+    "IMG-5066-mybdnnkh.jpg",
     "burgers.jpg"
   ],
-  "slideshow": false,
+  "slideshow": true,
   "seconds": 30,
   "orientation": "portrait",
   "size": "1080p",
