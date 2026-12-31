@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: https://raw.githubusercontent.com; connect-src 'self' https://api.github.com; form-action 'none'; base-uri 'none'" />
+<title>Slim's screens</title>
+<link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+<header>
+  <h1>Slim's screens</h1>
+  <button id="signout" class="quiet" hidden>Sign out</button>
+</header>
+
+<main id="login" hidden>
+  <h2>Sign in</h2>
+  <p>Paste the GitHub access key for this site.</p>
+  <form id="loginForm">
+    <label>Access key <input id="token" type="password" autocomplete="off" required /></label>
+    <label class="check"><input id="remember" type="checkbox" /> Remember on this device</label>
+    <button class="primary">Sign in</button>
+  </form>
+  <details>
+    <summary>How to create a key</summary>
+    <ol>
+      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub's new key page</a>.</li>
+      <li>Set the resource owner to <b>atlaslakes</b>.</li>
+      <li>Choose <b>Only select repositories</b>, then <b>Slim-s</b>.</li>
+      <li>Under repository permissions, set <b>Contents</b> to <b>Read and write</b>.</li>
+      <li>Generate the key, copy it and paste it above.</li>
+    </ol>
+  </details>
+</main>
+
+<main id="app" hidden>
+  <nav id="tabs" aria-label="Screens"></nav>
+  <p class="link">TV link: <a id="publicLink" target="_blank" rel="noopener"></a> <button id="copy" class="quiet">Copy</button></p>
+  <div class="cols">
+    <section>
+      <div id="preview"><img id="previewImg" alt="" hidden /><span id="previewNote">No photos yet</span></div>
+      <h2>Photos</h2>
+      <ul id="photos"></ul>
+      <label class="upload">Add photos<input id="files" type="file" accept="image/*" multiple /></label>
+      <p class="hint">Uploaded photos are public. Large ones are shrunk to fit the screen.</p>
+      <details id="unusedBox"><summary>Not showing (<span id="unusedCount">0</span>)</summary><ul id="unused"></ul></details>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <label class="check"><input id="slideshow" type="checkbox" /> Play as a slideshow</label>
+      <p id="offHint" class="hint">Only the first photo shows.</p>
+      <label id="secondsRow">Seconds per photo <input id="seconds" type="number" min="3" max="3600" /></label>
+      <label>Orientation
+        <select id="orientation"><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></label>
+      <label>Screen size
+        <select id="size"><option value="1080p">1080p (Full HD)</option><option value="4k">4K</option><option value="custom">Custom</option></select></label>
+      <div id="custom" class="row">
+        <label>Width <input id="width" type="number" min="100" max="7680" /></label>
+        <label>Height <input id="height" type="number" min="100" max="7680" /></label>
+      </div>
+      <label>Photo fit
+        <select id="fit"><option value="cover">Fill the screen (may crop edges)</option><option value="contain">Show the whole photo (may add bars)</option></select></label>
+      <label>Turn picture
+        <select id="rotate"><option value="0">No</option><option value="90">Quarter turn right</option><option value="270">Quarter turn left</option></select></label>
+      <p class="hint">Turn the picture only if it appears sideways on the TV.</p>
+    </section>
+  </div>
+  <footer><button id="discard" class="quiet">Discard</button><button id="save" class="primary">Save to TV</button></footer>
+</main>
+<dialog id="ask"><p id="askText"></p><button id="askNo" class="quiet">Cancel</button> <button id="askYes" class="primary"></button></dialog>
+<p id="status" role="status"></p>
+<script src="admin.js"></script>
+</body>
+</html>
