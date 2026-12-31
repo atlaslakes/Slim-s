@@ -37,6 +37,6 @@ footer{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:flex-
 dialog{border:0;border-radius:8px;padding:1.25rem;max-width:min(24rem,90vw)}dialog p{margin-top:0;overflow-wrap:anywhere}dialog::backdrop{background:#0008}
 .danger{color:#a3260f;border-color:#a3260f;margin-top:1rem}
 .note{background:#ffe9a8;padding:.75rem 1rem;border-radius:6px}
-#account{display:flex;gap:.5rem;align-items:center}#account select{width:auto;max-width:11rem;margin:0;padding:.4rem}#account button{white-space:nowrap}
+#account{display:flex;gap:.5rem;align-items:center}#account select{color:#1d1d1b;width:auto;max-width:11rem;margin:0;padding:.4rem}#account button{white-space:nowrap}
 #askName{margin-bottom:1rem}
 #tabs{flex-wrap:wrap}
