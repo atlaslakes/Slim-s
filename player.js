@@ -13,9 +13,9 @@
     '*{margin:0;padding:0;box-sizing:border-box}' +
     'html,body{width:100%;height:100%;overflow:hidden;background:#000}' +
     '#stage{position:absolute;left:50%;top:50%;overflow:hidden;background:#000}' +
-    '#stage img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity ' + FADE_MS + 'ms ease-in-out}' +
+    '#stage img{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;transition:opacity ' + FADE_MS + 'ms ease-in-out}' +
     '#stage img.on{opacity:1}' +
-    '#note{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#666;font:32px sans-serif}';
+    '#note{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#666;font:32px sans-serif}';
   document.head.appendChild(css);
   var stage = document.createElement('div');
   stage.id = 'stage';
@@ -49,7 +49,7 @@
     stage.appendChild(img);
     img.getBoundingClientRect();    // commit opacity:0 so the fade runs
     img.classList.add('on');
-    setTimeout(function () { old.forEach(function (el) { el.remove(); }); }, FADE_MS + 50);
+    setTimeout(function () { old.forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); }); }, FADE_MS + 50);
   }
 
   function start() {
@@ -89,9 +89,14 @@
   }
 
   function getText(url) {
-    return fetch(url + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.text();
+    // XMLHttpRequest rather than fetch: signage displays can have old browsers.
+    return new Promise(function (resolve, reject) {
+      var x = new XMLHttpRequest();
+      x.open('GET', url + '?t=' + Date.now());
+      x.timeout = 20000;
+      x.onload = function () { if (x.status === 200) resolve(x.responseText); else reject(new Error('HTTP ' + x.status)); };
+      x.onerror = x.ontimeout = reject;
+      x.send();
     });
   }
 
