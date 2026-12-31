@@ -93,6 +93,13 @@
   }
 
   /* ---------- Page ---------- */
+  function ask(question, yes) {
+    $('askText').textContent = question; $('askYes').textContent = yes;
+    const box = $('ask');
+    box.returnValue = '';
+    box.showModal();
+    return new Promise(done => box.addEventListener('close', () => done(box.returnValue === 'yes'), { once: true }));
+  }
   function status(text, error) { $('status').textContent = text; $('status').className = error ? 'error' : ''; }
   const dirty = () => !!draft && (pending.size > 0 || removed.size > 0 || JSON.stringify(draft) !== JSON.stringify(saved));
 
@@ -136,8 +143,8 @@
     $('unusedCount').textContent = unused.length;
     $('unused').replaceChildren(...unused.map(name => photoItem(name, [
       button('Show', `Show ${name} on this screen`, () => { p.push(name); render(); }),
-      button('Delete', `Delete ${name}`, () => {
-        if (!confirm(`Delete "${name}" when you save?`)) return;
+      button('Delete', `Delete ${name}`, async () => {
+        if (!await ask(`Delete "${name}" when you save?`, 'Delete')) return;
         if (pending.has(name)) { URL.revokeObjectURL(pending.get(name).url); pending.delete(name); } else removed.add(name);
         render();
       })
@@ -171,7 +178,7 @@
 
   async function open(id, force) {
     if (busy) return;
-    if (!force && dirty() && !confirm('Discard unsaved changes on this screen?')) return;
+    if (!force && dirty() && !await ask('Discard unsaved changes on this screen?', 'Discard')) return;
     setBusy(true); status('Loading…');
     try {
       const repo = await readRepo();
@@ -260,7 +267,9 @@
     const remember = $('remember').checked, value = token;
     if (await open(screen, true)) { (remember ? localStorage : sessionStorage).setItem(KEY, value); $('token').value = ''; }
   };
-  $('signout').onclick = () => { if (!busy && (!dirty() || confirm('Discard unsaved changes and sign out?'))) signOut(); };
+  $('signout').onclick = async () => { if (!busy && (!dirty() || await ask('Discard unsaved changes and sign out?', 'Sign out'))) signOut(); };
+  $('askYes').onclick = () => $('ask').close('yes');
+  $('askNo').onclick = () => $('ask').close();
   $('discard').onclick = () => open(screen);
   $('save').onclick = save;
   $('copy').onclick = () => navigator.clipboard.writeText($('publicLink').href).then(() => status('Link copied.'), () => status('Could not copy. Press and hold the link instead.', true));
