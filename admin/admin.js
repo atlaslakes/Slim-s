@@ -4,7 +4,7 @@
   const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
   const SITE = new URL('../', location.href).href;
   const KEY = 'slims-screens-key';
-  const SCREENS = { drive1: 'Drive 1', drive2: 'Drive 2', drive3: 'Drive 3' };
+  const SCREENS = { indoor1: 'Indoor 1', indoor2: 'Indoor 2', indoor3: 'Indoor 3', drive1: 'Drive 1', drive2: 'Drive 2', drive3: 'Drive 3', extras: 'Extras' };
   const DEFAULTS = { photos: [], slideshow: false, seconds: 30, orientation: 'landscape', size: '1080p', width: 1920, height: 1080, fit: 'cover', rotate: 0 };
   const SIZES = { '1080p': [1920, 1080], '4k': [3840, 2160] };
   const IMAGE = /\.(png|jpe?g|webp|gif)$/i;
@@ -12,7 +12,7 @@
 
   let token = localStorage.getItem(KEY) || sessionStorage.getItem(KEY);
   let head, files;                  // commit id and { path: blob id } last read from GitHub
-  let screen = 'drive1', saved, draft, selected, busy = false;
+  let screen = 'indoor1', saved, draft, selected, busy = false;
   let pending = new Map();          // new photo name -> { blob, url }
   let removed = new Set();          // library photos to delete on save
 

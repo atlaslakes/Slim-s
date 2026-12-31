@@ -1,0 +1,13 @@
+{
+  "photos": [
+    "Chicken TV.png"
+  ],
+  "slideshow": false,
+  "seconds": 30,
+  "orientation": "landscape",
+  "size": "1080p",
+  "width": 1920,
+  "height": 1080,
+  "fit": "cover",
+  "rotate": 0
+}
