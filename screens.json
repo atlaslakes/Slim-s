@@ -1,29 +1,45 @@
 {
   "name": "Slim's",
+  "folders": [
+    {
+      "id": "indoor",
+      "name": "Indoor"
+    },
+    {
+      "id": "drive-thru",
+      "name": "Drive thru"
+    }
+  ],
   "screens": [
     {
       "id": "indoor1",
-      "name": "indoor-burgers"
+      "name": "indoor-burgers",
+      "folder": "indoor"
     },
     {
       "id": "indoor2",
-      "name": "indoor-wings"
+      "name": "indoor-wings",
+      "folder": "indoor"
     },
     {
       "id": "indoor3",
-      "name": "indoor-bowls"
+      "name": "indoor-bowls",
+      "folder": "indoor"
     },
     {
       "id": "drive1",
-      "name": "drive_thru-burgers"
+      "name": "drive_thru-burgers",
+      "folder": "drive-thru"
     },
     {
       "id": "drive2",
-      "name": "drive_thru-wings"
+      "name": "drive_thru-wings",
+      "folder": "drive-thru"
     },
     {
       "id": "drive3",
-      "name": "drive_thru-bowls"
+      "name": "drive_thru-bowls",
+      "folder": "drive-thru"
     },
     {
       "id": "extras",

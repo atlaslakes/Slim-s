@@ -4,18 +4,18 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: https://raw.githubusercontent.com; connect-src 'self' https://api.github.com https://*.github.io; form-action 'none'; base-uri 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: https://raw.githubusercontent.com; connect-src 'self' https://api.github.com https://*.github.io; form-action 'none'; base-uri 'none'" />
 <title>TV screens</title>
 <link rel="stylesheet" href="admin.css" />
 </head>
 <body>
 <header>
-  <h1>TV screens</h1>
+  <b class="logo">TV screens</b>
   <div id="account" hidden><select id="business" aria-label="Business"></select> <button id="signout" class="quiet">Sign out</button></div>
 </header>
 
 <main id="login" hidden>
-  <h2>Sign in</h2>
+  <h1>Sign in</h1>
   <p>Paste your business's token. It opens that business and its screens.</p>
   <form id="loginForm">
     <label>Token <input id="token" type="password" autocomplete="off" required /></label>
@@ -37,15 +37,20 @@
 </main>
 
 <main id="app" hidden>
-  <nav id="tabs" aria-label="Screens"></nav>
   <p id="privateNote" class="note" hidden>This repository is private. Photos and TV links need it to be public.</p>
   <p id="pagesNote" class="note" hidden>TV links do not work yet. Add a screen first, then open <a id="pagesLink" target="_blank" rel="noopener">GitHub Pages settings</a>, choose <b>Deploy from a branch</b>, pick <b>main</b> and <b>/ (root)</b>, and save.</p>
-  <p id="empty" hidden>This business has no screens yet. Tap <b>+ Add screen</b> to make the first one.</p>
-  <div id="editor">
-  <p class="link">TV link: <a id="publicLink" target="_blank" rel="noopener"></a> <button id="copy" class="quiet">Copy</button></p>
+  <div id="home">
+    <div class="bar top"><h1 id="bizName"></h1><div class="tools"><button id="addFolder">+ Folder</button><button id="addScreen" class="primary">+ Screen</button></div></div>
+    <p id="empty" class="note" hidden>No screens yet. Add your first one with <b>+ Screen</b>.</p>
+    <div id="walls"></div>
+  </div>
+  <div id="editor" hidden>
+  <button id="all" class="quiet">← All screens</button>
+  <div class="bar top"><h1 id="screenName"></h1><div class="tools"><button id="renameScreen">Rename</button></div></div>
   <div class="cols">
     <section>
-      <div id="preview"><img id="previewImg" alt="" hidden /><span id="previewNote">No photos yet</span></div>
+      <div id="stageWall" class="wall"><div id="preview"></div><button id="play" hidden></button></div>
+      <p class="link">TV link (never changes)<br><a id="publicLink" target="_blank" rel="noopener"></a> <button id="copy">Copy</button></p>
       <h2>Photos</h2>
       <ul id="photos"></ul>
       <label class="upload">Add photos<input id="files" type="file" accept="image/*" multiple /></label>
@@ -54,6 +59,7 @@
     </section>
     <section>
       <h2>Settings</h2>
+      <label>Folder <select id="folder"></select></label>
       <label class="check"><input id="slideshow" type="checkbox" /> Play as a slideshow</label>
       <p id="offHint" class="hint">Only the first photo shows.</p>
       <label id="secondsRow">Seconds per photo <input id="seconds" type="number" min="3" max="3600" /></label>
@@ -76,7 +82,7 @@
   <footer><button id="discard" class="quiet">Discard</button><button id="save" class="primary">Save to TV</button></footer>
   </div>
 </main>
-<dialog id="ask"><p id="askText"></p><input id="askName" aria-label="Screen name" maxlength="40" hidden /><button id="askNo" class="quiet">Cancel</button> <button id="askYes" class="primary"></button></dialog>
+<dialog id="ask"><p id="askText"></p><input id="askName" aria-label="Name" maxlength="40" hidden /><button id="askNo" class="quiet">Cancel</button> <button id="askYes" class="primary"></button></dialog>
 <p id="status" role="status"></p>
 <script src="admin.js"></script>
 </body>

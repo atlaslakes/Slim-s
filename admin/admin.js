@@ -22,7 +22,10 @@
   let list = readList();            // businesses on this device: { repo, name, token, keep }
   let biz = null;                   // the one that is open
   let branch = 'main', hasPages = true, isPrivate = false;
-  let screens = [];                 // [{ id, name }]
+  let screens = [], folders = [];   // [{ id, name, folder }] and [{ id, name }]; a screen's id is its link and never changes
+  let configs = {};                 // screen id -> settings, for the wall of TVs
+  const firstSeen = {};             // blob id -> commit, so unchanged photos keep one cached address
+  let playing = true, playTimer = null;
   let head, files;                  // commit id and { path: blob id } last read from GitHub
   let screen = null, saved, draft, selected, busy = false;
   let pending = new Map();          // new photo name -> { blob, url }
@@ -118,8 +121,8 @@
   }
 
   async function readScreens(map) {
-    if (map['screens.json']) return readJson(map['screens.json']);
-    return { name: biz.name, screens: Object.keys(map).filter(f => /^[^/]+\/config\.json$/.test(f)).map(f => ({ id: f.split('/')[0], name: f.split('/')[0] })) };
+    if (map['screens.json']) return { folders: [], ...await readJson(map['screens.json']) };
+    return { name: biz.name, folders: [], screens: Object.keys(map).filter(f => /^[^/]+\/config\.json$/.test(f)).map(f => ({ id: f.split('/')[0], name: f.split('/')[0] })) };
   }
 
   const file = (path, content) => ({ path, mode: '100644', type: 'blob', content });
@@ -196,26 +199,33 @@
     return name;
   }
 
-  function photoUrl(name) {
-    return pending.has(name) ? pending.get(name).url
-      : `https://raw.githubusercontent.com/${biz.repo}/${head}/${screen}/assets/${encodeURIComponent(name)}`;
+  function storedUrl(id, name) {
+    const path = `${id}/assets/${name}`, at = firstSeen[files[path]] = firstSeen[files[path]] || head;
+    return `https://raw.githubusercontent.com/${biz.repo}/${at}/${id}/assets/${encodeURIComponent(name)}`;
   }
+  const photoUrl = name => pending.has(name) ? pending.get(name).url : storedUrl(screen, name);
 
   /* ---------- Page ---------- */
-  // Resolves to true/false, or to the typed text when `typing` is set.
+  // Resolves to true/false, or to the typed text when `typing` holds the starting text.
   function ask(question, yes, typing) {
+    const box = $('ask'), typed = typing !== undefined;
     $('askText').textContent = question; $('askYes').textContent = yes;
-    $('askName').hidden = !typing; $('askName').value = '';
-    const box = $('ask');
+    $('askName').hidden = !typed; $('askName').value = typing || '';
     box.returnValue = '';
     box.showModal();
-    if (typing) $('askName').focus();
+    if (typed) $('askName').select();
     return new Promise(done => box.addEventListener('close', () => {
       const ok = box.returnValue === 'yes';
-      done(typing ? (ok ? $('askName').value : '') : ok);
+      done(typed ? (ok ? $('askName').value.trim() : '') : ok);
     }, { once: true }));
   }
-  function status(text, error) { $('status').textContent = text; $('status').className = error ? 'error' : ''; }
+  const canLeave = async () => !dirty() || ask('Discard unsaved changes on this screen?', 'Discard');
+  let hideStatus;
+  function status(text, error) {
+    $('status').textContent = text; $('status').className = error ? 'error' : '';
+    clearTimeout(hideStatus);
+    if (!error && !text.endsWith('…')) hideStatus = setTimeout(() => { $('status').textContent = ''; }, 7000);
+  }
   const dirty = () => !!draft && (pending.size > 0 || removed.size > 0 || JSON.stringify(draft) !== JSON.stringify(saved));
 
   function button(text, label, onclick, disabled) {
@@ -223,12 +233,19 @@
     b.textContent = text; b.setAttribute('aria-label', label); b.onclick = onclick; b.disabled = !!disabled;
     return b;
   }
+  function el(tag, cls, ...kids) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    e.append(...kids);
+    return e;
+  }
   function photoItem(name, buttons) {
-    const li = document.createElement('li'), img = document.createElement('img'), span = document.createElement('span');
-    li.className = 'photo';
-    img.loading = 'lazy'; img.src = photoUrl(name); img.alt = ''; img.onclick = () => { selected = name; render(); };
-    span.textContent = name;
-    li.append(img, span, ...buttons);
+    const img = el('img'), pick = el('button', 'thumb', img);
+    img.loading = 'lazy'; img.src = photoUrl(name); img.alt = '';
+    pick.setAttribute('aria-label', `Preview ${name}`);
+    pick.onclick = () => { selected = name; playing = false; render(); };
+    const li = el('li', 'photo', pick, el('span', '', name), ...buttons);
+    li.dataset.name = name;
     return li;
   }
   function move(i, by) {
@@ -237,25 +254,90 @@
     render();
   }
 
+  /* ---------- Virtual TVs ---------- */
+  function tv(config) {
+    const glass = el('div', 'glass'), box = el('div', 'tv ' + (config.height > config.width ? 'tall' : 'wide'), glass);
+    glass.style.aspectRatio = `${config.width} / ${config.height}`;
+    return box;
+  }
+  function showOn(glass, url, fit) {
+    for (const img of glass.querySelectorAll('img')) img.style.objectFit = fit;
+    if (glass.dataset.url === (url || '')) return;
+    glass.dataset.url = url || '';
+    if (!url) return glass.replaceChildren(el('span', '', 'No photos yet'));
+    const img = el('img');
+    img.alt = ''; img.style.objectFit = fit;
+    img.onload = () => {
+      if (glass.dataset.url !== url) return;
+      const old = [...glass.children];
+      glass.append(img); img.getBoundingClientRect(); img.classList.add('on');
+      setTimeout(() => old.forEach(o => o.remove()), 700);
+    };
+    img.onerror = () => { if (glass.dataset.url === url) glass.replaceChildren(el('span', '', 'Photo could not load')); };
+    img.src = url;
+  }
+  const summary = c => !c.photos.length ? 'No photos'
+    : c.slideshow && c.photos.length > 1 ? `${c.photos.length} photos, ${c.seconds} seconds each` : '1 photo';
+
+  function card(s) {
+    const c = configs[s.id] || DEFAULTS, box = tv(c), b = el('button', 'card ' + (c.height > c.width ? 'tall' : 'wide'), box, el('strong', '', s.name), el('small', '', summary(c)));
+    showOn(box.firstChild, c.photos[0] && storedUrl(s.id, c.photos[0]), c.fit);
+    b.onclick = () => open(s.id);
+    return b;
+  }
+
+  function wall(folder, items) {
+    const name = folder ? folder.name : 'Not in a folder', tools = el('div', 'tools');
+    tools.append(button('+ Screen', `Add a screen to ${name}`, () => addScreen(folder)));
+    if (folder) tools.append(button('Rename', `Rename folder ${name}`, () => renameFolder(folder)), button('Delete', `Delete folder ${name}`, () => deleteFolder(folder)));
+    return el('section', 'wall', el('div', 'bar', el('h2', '', name), tools),
+      items.length ? el('div', 'tvs', ...items.map(card)) : el('p', '', 'No screens in this folder yet.'));
+  }
+
+  function renderHome() {
+    const known = new Set(folders.map(f => f.id)), loose = screens.filter(s => !known.has(s.folder));
+    $('bizName').textContent = biz.name;
+    $('empty').hidden = screens.length + folders.length > 0;
+    $('walls').replaceChildren(...folders.map(f => wall(f, screens.filter(s => s.folder === f.id))), ...(loose.length ? [wall(null, loose)] : []));
+  }
+
   function renderFrame() {
     $('business').replaceChildren(...list.map(b => new Option(b.name || b.repo, b.repo)), new Option('Add a business…', ''));
     $('business').value = biz.repo;
-    $('tabs').replaceChildren(...screens.map(s => {
-      const b = document.createElement('button');
-      b.textContent = s.name; b.setAttribute('aria-current', s.id === screen); b.onclick = () => open(s.id);
-      return b;
-    }), button('+ Add screen', 'Add a screen', addScreen));
     $('pagesNote').hidden = hasPages && !isPrivate;
     $('privateNote').hidden = !isPrivate;
     $('pagesLink').href = `https://github.com/${biz.repo}/settings/pages`;
-    $('editor').hidden = !draft; $('empty').hidden = !!draft;
+    $('editor').hidden = !draft; $('home').hidden = !!draft;
     $('login').hidden = true; $('app').hidden = false; $('account').hidden = false;
+  }
+
+  function playNext() {
+    clearTimeout(playTimer);
+    const p = draft ? draft.photos : [], can = !!draft && draft.slideshow && p.length > 1;
+    $('play').hidden = !can; $('play').textContent = playing ? 'Pause preview' : 'Play preview';
+    for (const li of $('photos').children) li.classList.toggle('current', li.dataset.name === selected);
+    if (can && playing) playTimer = setTimeout(() => {
+      selected = p[(p.indexOf(selected) + 1) % p.length];
+      showOn($('preview').querySelector('.glass'), photoUrl(selected), draft.fit);
+      playNext();
+    }, Math.max(3, draft.seconds || 30) * 1000);
+  }
+
+  function renderPreview() {
+    const holder = $('preview'), shape = `${draft.width}x${draft.height}`;
+    if (holder.dataset.shape !== shape || !holder.firstChild) { holder.replaceChildren(tv(draft)); holder.dataset.shape = shape; }
+    holder.style.setProperty('--ratio', draft.width / draft.height);
+    showOn(holder.querySelector('.glass'), selected && photoUrl(selected), draft.fit);
+    playNext();
   }
 
   function render() {
     renderFrame();
-    if (!draft) return updateButtons();
-    const p = draft.photos;
+    if (!draft) { clearTimeout(playTimer); renderHome(); return updateButtons(); }
+    const p = draft.photos, me = screens.find(s => s.id === screen);
+    $('screenName').textContent = me.name;
+    $('folder').replaceChildren(new Option('Not in a folder', ''), ...folders.map(f => new Option(f.name, f.id)), new Option('New folder…', '+'));
+    $('folder').value = folders.some(f => f.id === me.folder) ? me.folder : '';
     $('publicLink').href = $('publicLink').textContent = `${site()}${screen}/`;
 
     $('photos').replaceChildren(...p.map((name, i) => photoItem(name, [
@@ -278,12 +360,7 @@
     ])));
 
     if (!p.includes(selected)) selected = p[0];
-    const img = $('previewImg');
-    img.hidden = !selected; $('previewNote').hidden = !!selected;
-    if (selected && img.getAttribute('src') !== photoUrl(selected)) img.src = photoUrl(selected);
-    img.style.objectFit = draft.fit;
-    $('preview').style.aspectRatio = `${draft.width} / ${draft.height}`;
-    $('preview').style.width = `min(100%, calc(60vh * ${draft.width / draft.height}))`;
+    renderPreview();
 
     $('slideshow').checked = draft.slideshow;
     $('secondsRow').hidden = !draft.slideshow; $('offHint').hidden = draft.slideshow;
@@ -303,28 +380,30 @@
     pending = new Map(); removed = new Set();
   }
 
-  // Opens a screen of the current business; without an id, the last one used there.
+  // Opens a screen of the current business, or the wall of all its TVs without an id.
   async function open(id, force) {
     if (busy) return;
-    if (!force && dirty() && !await ask('Discard unsaved changes on this screen?', 'Discard')) return;
-    const mine = biz;
+    if (!force && !await canLeave()) return;
+    const mine = biz, from = screen;
     setBusy(true); status('Loading…');
     try {
       const info = await gh('');
       branch = info.default_branch || 'main'; hasPages = info.has_pages; isPrivate = info.private;
-      const repo = await readRepo();
-      head = repo.head; files = repo.files;
-      const all = await readScreens(files);
-      screens = all.screens;
+      const repo = await readRepo(), before = files || {};
+      const all = await readScreens(repo.files);
+      const pick = all.screens.some(s => s.id === id) ? id : null;
+      const changed = all.screens.filter(s => (pick ? s.id === pick : true) && !(configs[s.id] && before[s.id + '/config.json'] === repo.files[s.id + '/config.json']));
+      head = repo.head; files = repo.files; screens = all.screens; folders = all.folders;
       if (all.name) biz.name = all.name;
-      const last = localStorage.getItem(LAST + ':' + biz.repo);
-      const pick = [id, last].find(x => screens.some(s => s.id === x)) || (screens[0] && screens[0].id) || null;
-      const config = pick && await readConfig(pick);
+      await Promise.all(changed.map(async s => { configs[s.id] = await readConfig(s.id); }));
+      if (pick) configs = { [pick]: configs[pick] };      // the wall reads the rest again
       clearDraft();
-      screen = pick; saved = config; draft = config && structuredClone(config); selected = null;
-      if (pick) localStorage.setItem(LAST + ':' + biz.repo, pick);
+      screen = pick; saved = pick && configs[pick]; draft = saved && structuredClone(saved); selected = null;
+      if (from !== pick) { playing = true; scrollTo(0, 0); }
       localStorage.setItem(LAST, biz.repo);
       if (list.includes(biz)) writeList();
+      const hash = pick ? '#' + pick : '';
+      if (location.hash !== hash) history.pushState(null, '', location.pathname + location.search + hash);
       render(); status('');
       return true;
     } catch (e) {
@@ -334,13 +413,13 @@
     } finally { setBusy(false); }
   }
 
-  async function openBusiness(b) {
+  async function openBusiness(b, id) {
     if (busy) return;
-    if (dirty() && !await ask('Discard unsaved changes on this screen?', 'Discard')) { $('business').value = biz.repo; return; }
+    if (!await canLeave()) { $('business').value = biz.repo; return; }
     clearDraft(); watching++;
-    biz = b; draft = saved = null; screen = null; screens = [];
+    biz = b; draft = saved = null; screen = null; screens = []; folders = []; configs = {}; files = null;
     $('app').hidden = true;
-    return open(null, true);
+    return open(id, true);
   }
 
   function checkSettings() {
@@ -381,12 +460,72 @@
 
   const screenName = id => (screens.find(s => s.id === id) || { name: id }).name;
 
-  async function addScreen() {
-    if (busy) return;
-    if (dirty() && !await ask('Discard unsaved changes on this screen?', 'Discard')) return;
-    const name = (await ask('Name the new screen, for example Lobby or Drive 4.', 'Add screen', true) || '').trim();
+  // Changes names and folders only: no screen's link, photos or settings.
+  async function updateList(message, change, done) {
+    setBusy(true); status('Saving…');
+    try {
+      let all;
+      await commit(message, async now => {
+        all = await readScreens(now.files);
+        change(all);
+        return [file('screens.json', json({ ...all, name: all.name || biz.name }))];
+      });
+      screens = all.screens; folders = all.folders;
+      setBusy(false); render(); status(done);
+    } catch (e) { setBusy(false); render(); status(e.message, true); }
+  }
+
+  async function askName(question, yes, current, others) {
+    const name = await ask(question, yes, current);
+    if (!name || name === current) return;
+    if (others.some(o => o.name !== current && same(o.name, name))) { status(`"${name}" is already used. Choose another name.`, true); return; }
+    return name;
+  }
+  const find = (items, id) => {
+    const item = items.find(i => i.id === id);
+    if (!item) throw new Error('Someone else just deleted this. Reload the page.');
+    return item;
+  };
+  const newFolder = name => ({ id: 'f' + Date.now().toString(36), name });
+
+  async function addFolder() {
+    const name = await askName('Name the folder, for example Drive thru or Patio.', 'Create folder', '', folders);
+    if (name) await updateList(`Add ${name} folder`, all => { all.folders.push(newFolder(name)); }, `${name} was created.`);
+  }
+  async function renameFolder(f) {
+    const name = await askName('New name for this folder:', 'Rename', f.name, folders);
+    if (name) await updateList(`Rename ${f.name} folder to ${name}`, all => { find(all.folders, f.id).name = name; }, `Renamed to ${name}.`);
+  }
+  async function deleteFolder(f) {
+    if (!await ask(`Delete the folder ${f.name}? Its screens are kept and keep playing.`, 'Delete folder')) return;
+    await updateList(`Delete ${f.name} folder`, all => {
+      all.folders = all.folders.filter(x => x.id !== f.id);
+      all.screens.forEach(s => { if (s.folder === f.id) delete s.folder; });
+    }, `${f.name} was deleted. Its screens were kept.`);
+  }
+  async function renameScreen() {
+    const id = screen, name = await askName('New name for this screen. Its TV link stays the same.', 'Rename', screenName(id), screens);
+    if (name) await updateList(`Rename ${screenName(id)} to ${name}`, all => { find(all.screens, id).name = name; }, `Renamed to ${name}. The TV link did not change.`);
+  }
+  async function moveScreen(to) {
+    const id = screen;
+    let made;
+    if (to === '+') {
+      const name = await askName('Name the folder, for example Drive thru or Patio.', 'Create folder', '', folders);
+      if (!name) return render();
+      made = newFolder(name);
+    }
+    await updateList(`Move ${screenName(id)} to another folder`, all => {
+      const s = find(all.screens, id);
+      if (made && !all.folders.some(f => f.id === made.id)) all.folders.push(made);
+      if (to) s.folder = made ? made.id : find(all.folders, to).id; else delete s.folder;
+    }, 'Moved. The TV link did not change.');
+  }
+
+  async function addScreen(folder) {
+    if (busy || !await canLeave()) return;
+    const name = await askName('Name the new screen, for example Lobby or Window.', 'Add screen', '', screens);
     if (!name) return;
-    if (screens.some(s => same(s.name, name))) return status(`There is already a screen called ${name}.`, true);
     setBusy(true); status('Adding…');
     let id; const configText = json(DEFAULTS);
     try {
@@ -396,8 +535,9 @@
         const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'screen';
         id = base;
         for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+        const added = { id, name, ...(folder && all.folders.some(f => f.id === folder.id) ? { folder: folder.id } : {}) };
         return [file(`${id}/index.html`, PAGE), file(`${id}/config.json`, configText),
-          file('screens.json', json({ name: all.name || biz.name, screens: [...all.screens, { id, name }] }))];
+          file('screens.json', json({ ...all, name: all.name || biz.name, screens: [...all.screens, added] }))];
       });
       setBusy(false);
       if (await open(id, true)) waitUntilLive(id, configText, `${name} was added.`);
@@ -414,7 +554,7 @@
       await commit(`Delete ${name} screen`, async now => {
         const all = await readScreens(now.files);
         return [...Object.keys(now.files).filter(f => f.startsWith(id + '/')).map(gone),
-          file('screens.json', json({ name: all.name || biz.name, screens: all.screens.filter(s => s.id !== id) }))];
+          file('screens.json', json({ ...all, name: all.name || biz.name, screens: all.screens.filter(s => s.id !== id) }))];
       });
       setBusy(false); watching++;
       if (await open(null, true)) status(`${name} was deleted.`);
@@ -447,6 +587,7 @@
 
   function signOut(keepMessage) {
     list = list.filter(b => b !== biz); writeList();
+    clearTimeout(playTimer);
     biz = null; draft = saved = null; watching++; clearDraft();
     if (!keepMessage) status('');
     if (list.length && !keepMessage) openBusiness(list[0]); else showLogin();
@@ -472,8 +613,8 @@
   $('business').onchange = async e => {
     const b = list.find(b => b.repo === e.target.value);
     if (b) return openBusiness(b);
-    if (dirty() && !await ask('Discard unsaved changes on this screen?', 'Discard')) { e.target.value = biz.repo; return; }
-    clearDraft(); draft = saved = null; status(''); showLogin();
+    if (!await canLeave()) { e.target.value = biz.repo; return; }
+    clearDraft(); clearTimeout(playTimer); draft = saved = null; status(''); showLogin();
   };
   $('back').onclick = () => openBusiness(biz || list[0]);
   $('newRepo').oninput = () => {
@@ -486,6 +627,17 @@
   };
   $('signout').onclick = async () => { if (!busy && biz && (!dirty() || await ask('Discard unsaved changes and sign out?', 'Sign out'))) signOut(); };
   $('deleteScreen').onclick = deleteScreen;
+  $('renameScreen').onclick = renameScreen;
+  $('folder').onchange = e => moveScreen(e.target.value);
+  $('addFolder').onclick = addFolder;
+  $('addScreen').onclick = () => addScreen();
+  $('all').onclick = () => open();
+  $('play').onclick = () => { playing = !playing; playNext(); };
+  addEventListener('popstate', async () => {
+    const id = location.hash.slice(1) || null;
+    if (!biz || $('app').hidden || id === screen) return;
+    if (!await open(id)) history.pushState(null, '', location.pathname + location.search + (screen ? '#' + screen : ''));
+  });
   $('askYes').onclick = () => $('ask').close('yes');
   $('askNo').onclick = () => $('ask').close();
   $('discard').onclick = () => open(screen);
@@ -515,7 +667,7 @@
     [draft.width, draft.height] = draft.orientation === 'portrait' ? [short, long] : [long, short];
   }
   $('slideshow').onchange = e => { draft.slideshow = e.target.checked; render(); };
-  $('seconds').oninput = e => { draft.seconds = Number(e.target.value); updateButtons(); };
+  $('seconds').oninput = e => { draft.seconds = Number(e.target.value); updateButtons(); playNext(); };
   $('orientation').onchange = e => { draft.orientation = e.target.value; resize(); render(); };
   $('size').onchange = e => { draft.size = e.target.value; resize(); render(); };
   for (const id of ['width', 'height']) $(id).onchange = e => {
@@ -528,5 +680,5 @@
   addEventListener('beforeunload', e => { if (busy || dirty()) e.preventDefault(); });
 
   const start = list.find(b => b.repo === localStorage.getItem(LAST)) || list[0];
-  if (start) openBusiness(start); else showLogin();
+  if (start) openBusiness(start, location.hash.slice(1)); else showLogin();
 })();
