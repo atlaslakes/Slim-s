@@ -1,6 +1,4 @@
 {
-  "name": "Busy Boys",
-  "logo": "logo.png",
   "folders": [
     {
       "id": "indoor",
@@ -11,6 +9,8 @@
       "name": "Drive thru"
     }
   ],
+  "name": "Busy Boys",
+  "logo": "logo.png",
   "screens": [
     {
       "id": "indoor1",
@@ -46,6 +46,11 @@
       "id": "extras",
       "name": "Extras",
       "folder": "indoor"
+    },
+    {
+      "id": "drive-5",
+      "name": "drive 5",
+      "folder": "drive-thru"
     }
   ]
 }
