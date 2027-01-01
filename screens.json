@@ -3,27 +3,27 @@
   "screens": [
     {
       "id": "indoor1",
-      "name": "Indoor 1"
+      "name": "indoor-burgers"
     },
     {
       "id": "indoor2",
-      "name": "Indoor 2"
+      "name": "indoor-wings"
     },
     {
       "id": "indoor3",
-      "name": "Indoor 3"
+      "name": "indoor-bowls"
     },
     {
       "id": "drive1",
-      "name": "Drive 1"
+      "name": "drive_thru-burgers"
     },
     {
       "id": "drive2",
-      "name": "Drive 2"
+      "name": "drive_thru-wings"
     },
     {
       "id": "drive3",
-      "name": "Drive 3"
+      "name": "drive_thru-bowls"
     },
     {
       "id": "extras",
