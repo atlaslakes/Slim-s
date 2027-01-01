@@ -1,5 +1,6 @@
 {
   "name": "Busy Boys",
+  "logo": "logo.png",
   "folders": [
     {
       "id": "indoor",
@@ -43,7 +44,8 @@
     },
     {
       "id": "extras",
-      "name": "Extras"
+      "name": "Extras",
+      "folder": "indoor"
     }
   ]
 }

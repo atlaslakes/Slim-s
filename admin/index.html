@@ -11,10 +11,12 @@
 <body>
 <header>
   <b class="logo">TV screens</b>
+  <div id="brand" hidden><img id="brandLogo" alt="" hidden /><b id="brandName" class="logo"></b></div>
   <div id="account" hidden><select id="business" aria-label="Business"></select> <button id="signout" class="quiet">Sign out</button></div>
 </header>
 
 <main id="login" hidden>
+  <div class="wall" id="loginWall"><div class="tv"><div class="glass"><img class="on" src="../logo.png" alt="Busy Boys" /></div></div></div>
   <h1>Sign in</h1>
   <p>Paste your business's token. It opens that business and its screens.</p>
   <form id="loginForm">

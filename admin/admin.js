@@ -23,6 +23,7 @@
   let biz = null;                   // the one that is open
   let branch = 'main', hasPages = true, isPrivate = false;
   let screens = [], folders = [];   // [{ id, name, folder }] and [{ id, name }]; a screen's id is its link and never changes
+  let logo = null;                  // the business's logo file, from screens.json
   let configs = {};                 // screen id -> settings, for the wall of TVs
   const firstSeen = {};             // blob id -> commit, so unchanged photos keep one cached address
   let playing = true, playTimer = null;
@@ -308,6 +309,11 @@
   function renderFrame() {
     $('business').replaceChildren(...list.map(b => new Option(b.name || b.repo, b.repo)), new Option('Add a business…', ''));
     $('business').value = biz.repo;
+    // Each business shows its own logo, or its name if it has none.
+    const at = logo && (firstSeen[files[logo]] = firstSeen[files[logo]] || head), url = logo && `https://raw.githubusercontent.com/${biz.repo}/${at}/${logo}`;
+    $('brandName').textContent = biz.name; $('brandName').hidden = !!logo; $('brandLogo').hidden = !logo;
+    if (logo && $('brandLogo').getAttribute('src') !== url) $('brandLogo').src = url;
+    $('brandLogo').alt = biz.name; $('brand').hidden = false;
     $('pagesNote').hidden = hasPages && !isPrivate;
     $('privateNote').hidden = !isPrivate;
     $('pagesLink').href = `https://github.com/${biz.repo}/settings/pages`;
@@ -400,6 +406,7 @@
       const pick = all.screens.some(s => s.id === id) ? id : null;
       const changed = all.screens.filter(s => (pick ? s.id === pick : true) && !(configs[s.id] && before[s.id + '/config.json'] === repo.files[s.id + '/config.json']));
       head = repo.head; files = repo.files; screens = all.screens; folders = all.folders;
+      logo = /^[\w.-]+\.(png|jpe?g|webp)$/i.test(all.logo || '') && files[all.logo] ? all.logo : null;
       if (all.name) biz.name = all.name;
       await Promise.all(changed.map(async s => { configs[s.id] = await readConfig(s.id); }));
       if (pick) configs = { [pick]: configs[pick] };      // the wall reads the rest again
@@ -585,7 +592,7 @@
   }
 
   function showLogin(repo) {
-    $('app').hidden = true; $('login').hidden = false;
+    $('app').hidden = true; $('login').hidden = false; $('brand').hidden = true;
     $('account').hidden = !list.length || !biz;
     $('repo').value = repo || ''; $('repoBox').open = !!repo;
     $('back').hidden = !list.length;
