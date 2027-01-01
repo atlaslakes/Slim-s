@@ -286,12 +286,16 @@
     return b;
   }
 
+  // Folders with "drive" in their name are drawn outdoors, on a drive-thru menu stand.
+  const isDrive = folder => !!folder && /drive/i.test(folder.name);
+
   function wall(folder, items) {
     const name = folder ? folder.name : 'Not in a folder', tools = el('div', 'tools');
     tools.append(button('+ Screen', `Add a screen to ${name}`, () => addScreen(folder)));
     if (folder) tools.append(button('Rename', `Rename folder ${name}`, () => renameFolder(folder)), button('Delete', `Delete folder ${name}`, () => deleteFolder(folder)));
-    return el('section', 'wall', el('div', 'bar', el('h2', '', name), tools),
-      items.length ? el('div', 'tvs', ...items.map(card)) : el('p', '', 'No screens in this folder yet.'));
+    const drive = isDrive(folder);
+    return el('section', drive ? 'wall drive' : 'wall', el('div', 'bar', el('h2', '', name), tools),
+      items.length ? el('div', drive ? 'tvs stand' : 'tvs', ...items.map(card)) : el('p', '', 'No screens in this folder yet.'));
   }
 
   function renderHome() {
@@ -326,6 +330,8 @@
   function renderPreview() {
     const holder = $('preview'), shape = `${draft.width}x${draft.height}`;
     if (holder.dataset.shape !== shape || !holder.firstChild) { holder.replaceChildren(tv(draft)); holder.dataset.shape = shape; }
+    const drive = isDrive(folders.find(f => f.id === screens.find(s => s.id === screen).folder));
+    $('stageWall').classList.toggle('drive', drive); holder.classList.toggle('stand', drive);
     holder.style.setProperty('--ratio', draft.width / draft.height);
     showOn(holder.querySelector('.glass'), selected && photoUrl(selected), draft.fit);
     playNext();
